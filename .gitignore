@@ -1,0 +1,5 @@
+# Only the web app itself is published
+/*
+!/.gitignore
+!/docs/
+.DS_Store

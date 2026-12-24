@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f5f73">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Words test">
+<title>Proef: woorden luisteren</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="proef.css">
+</head>
+<body>
+<main>
+  <h1>Proef op de iPhone</h1>
+  <p id="env" class="sub"></p>
+
+  <section>
+    <h2>1. Twintig minuten, scherm op slot</h2>
+    <ol><li>Tik op Start en vergrendel de iPhone.</li><li>Laat hem 20 minuten liggen. Probeer onderweg vorige, volgende en pauze op het vergrendelscherm.</li><li>Kom terug en bekijk de uitslag.</li></ol>
+    <button class="big" id="start1" disabled>Bestand maken…</button>
+    <p class="result" id="res1" role="status"></p>
+  </section>
+
+  <section>
+    <h2>2. Eindeloos herhalen, scherm op slot</h2>
+    <ol><li>Tik op Start en vergrendel de iPhone.</li><li>Laat hem minstens 45 minuten spelen. Het bestand van 10 minuten begint steeds opnieuw.</li></ol>
+    <button class="big" id="start2" disabled>Bestand maken…</button>
+    <p class="result" id="res2" role="status"></p>
+  </section>
+
+  <section>
+    <h2>3. Zelf woorden laten uitspreken</h2>
+    <p>De eerste keer downloadt de iPhone twee stemmen, samen 126 MB. Gebruik wifi.</p>
+    <label>Engels<input id="en" value="butterfly" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"></label>
+    <label>Nederlands<input id="nl" value="de vlinder" lang="nl" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"></label>
+    <button class="big" id="make">Maak geluid</button>
+    <div id="prog" hidden><progress id="bar" max="1"></progress><p id="stage" class="sub"></p></div>
+    <button class="big" id="listen" hidden>Luister</button>
+    <p class="result" id="res3" role="status"></p>
+    <button id="reload">Herlaad de pagina</button>
+    <p class="sub">Herlaad drie keer en maak elke keer opnieuw geluid. <span id="count"></span></p>
+  </section>
+
+  <section>
+    <h2>Uitslag doorgeven</h2>
+    <button class="big" id="copy">Kopieer de uitslag</button>
+    <p class="sub" id="copied" role="status"></p>
+    <details><summary>Lukt test 1 of 2 niet?</summary>
+      <label class="check"><input type="checkbox" id="static"> Gebruik bij test 1 een kant-en-klaar bestand</label>
+      <button id="save">Bewaar test 1 in Bestanden</button>
+    </details>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<div id="player" hidden>
+  <p id="word"></p><p id="time"></p>
+  <div class="row"><button id="prev" aria-label="Vorig woord">Vorige</button><button id="toggle">Pauze</button><button id="next" aria-label="Volgend woord">Volgende</button></div>
+</div>
+<audio id="audio" preload="auto"></audio>
+<script src="js/proef.js"></script>
+</body>
+</html>
