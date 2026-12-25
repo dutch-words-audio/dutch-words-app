@@ -2,7 +2,7 @@
    zodat het geheugen vrijkomt voordat de volgende stem wordt geladen.
    onnxruntime-web 1.18.0 heeft nog een versie zonder gedeeld geheugen; nieuwere versies reserveren
    4 GB gedeeld geheugen en dat weigert Safari op de iPhone vaak. */
-importScripts("../vendor/ort/ort.wasm.min.js", "../vendor/lamejs/lamejs.js", "audio-core.js", "../vendor/piper/piper_phonemize.js");
+importScripts("../vendor/ort/ort.wasm.min.js", "../vendor/lamejs/lamejs.js", "audio-core.js?v=2", "../vendor/piper/piper_phonemize.js");
 const base = new URL("../", self.location.href).href;
 ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true; ort.env.wasm.proxy = false;
 ort.env.wasm.wasmPaths = base + "vendor/ort/";

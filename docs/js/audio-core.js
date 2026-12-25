@@ -76,10 +76,18 @@ const AudioCore = (() => {
 
   function shuffle(n) { const r = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 
+  // Per woord: één keer Engels, daarna een aantal keer Nederlands. Pauzes in seconden.
+  const PATTERN = { repeat: 3, afterEn: 2, between: 1.5, afterWord: 2 };
+  function pair(en, nl, pattern = PATTERN) {
+    const p = { ...PATTERN, ...pattern }, out = [en, silence(p.afterEn)];
+    for (let i = 1; i <= p.repeat; i++) out.push(nl, silence(i < p.repeat ? p.between : p.afterWord));
+    return out;
+  }
+
   /* Rondes in steeds een andere volgorde. Nooit twee keer hetzelfde woord achter elkaar,
      ook niet op de overgang van het einde naar het begin bij een loop. */
-  function buildSession(words, minutes, loop, pauses = [2, 1.5, 2], progress = () => {}) {
-    const gaps = pauses.map(silence), target = Math.round(minutes * 60 / FRAME_SEC) * FRAME_BYTES, parts = [], cues = [];
+  function buildSession(words, minutes, loop, pattern = PATTERN, progress = () => {}) {
+    const clips = words.map(w => pair(w.en, w.nl, pattern)), target = Math.round(minutes * 60 / FRAME_SEC) * FRAME_BYTES, parts = [], cues = [];
     let bytes = 0, prev = -1, first = -1;
     const add = u => { parts.push(u); bytes += u.length; };
     while (bytes < target) {
@@ -89,15 +97,15 @@ const AudioCore = (() => {
         if (bytes >= target) break;
         if (first < 0) first = w;
         cues.push({ t: bytes / FRAME_BYTES * FRAME_SEC, w });
-        add(words[w].en); add(gaps[0]); add(words[w].nl); add(gaps[1]); add(words[w].slow); add(gaps[2]);
+        clips[w].forEach(add);
         prev = w;
       }
       progress(Math.min(1, bytes / target));
     }
     if (loop && prev === first && words.length > 2) {
-      const last = cues.pop(); bytes = Math.round(last.t / FRAME_SEC) * FRAME_BYTES; parts.length -= 6;
+      const last = cues.pop(); bytes = Math.round(last.t / FRAME_SEC) * FRAME_BYTES; parts.length -= clips[last.w].length;
     }
     return { parts, cues, bytes, duration: bytes / FRAME_BYTES * FRAME_SEC };
   }
-  return { SR, FRAME_BYTES, FRAME_SEC, encode, silence, resample, inspect, bestTake, buildSession };
+  return { SR, FRAME_BYTES, FRAME_SEC, encode, silence, resample, inspect, bestTake, pair, buildSession };
 })();

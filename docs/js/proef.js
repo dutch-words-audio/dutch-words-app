@@ -12,7 +12,7 @@ $("env").textContent = env;
 /* ---- Speler ---- */
 const files = {}; let cur = null, run = null, byUser = false;
 function build(n, minutes, loop) {
-  const w = new Worker("js/session-worker.js"), b = $("start" + n), t0 = performance.now();
+  const w = new Worker("js/session-worker.js?v=2"), b = $("start" + n), t0 = performance.now();
   w.onmessage = ({ data }) => {
     if (data.progress != null) return void (b.textContent = `Bestand maken… ${Math.round(data.progress * 100)}%`);
     w.terminate();
@@ -114,7 +114,7 @@ function finish(why) { if (run && (run.state === "speelt" || run.state === "gepa
 let listenUrl = null;
 function speak(voice, items, base, span) {
   return new Promise((ok, no) => {
-    const w = new Worker("js/piper-worker.js"), clips = {}, info = {}, notes = []; let t;
+    const w = new Worker("js/piper-worker.js?v=2"), clips = {}, info = {}, notes = []; let t;
     const end = f => { clearTimeout(t); w.terminate(); f(); }, alive = () => { clearTimeout(t); t = setTimeout(() => end(() => no(new Error("geen antwoord binnen 3 minuten"))), 180000); };
     alive();
     w.onmessage = ({ data }) => {
@@ -135,10 +135,10 @@ $("make").onclick = async () => {
   const rec = { page: pageId, at: Date.now(), waar: standalone ? "beginscherm" : "browser", en, nl };
   try {
     const a = await speak("en_US-bryce-medium", [{ key: "en", text: en }], 0, 0.5);
-    const b = await speak("nl_NL-alex-medium", [{ key: "nl", text: nl }, { key: "slow", text: nl, slow: 1.8 }], 0.5, 0.5);
+    const b = await speak("nl_NL-alex-medium", [{ key: "nl", text: nl }], 0.5, 0.5);
     const gap = s => files.silence.subarray(0, Math.round(s / 0.024) * 144);
     if (listenUrl) URL.revokeObjectURL(listenUrl);
-    listenUrl = URL.createObjectURL(new Blob([a.clips.en, gap(2), b.clips.nl, gap(1.5), b.clips.slow, gap(0.5)], { type: "audio/mpeg" }));
+    listenUrl = URL.createObjectURL(new Blob([a.clips.en, gap(2), b.clips.nl, gap(1.5), b.clips.nl, gap(1.5), b.clips.nl, gap(0.5)], { type: "audio/mpeg" }));
     rec.ok = true; rec.cached = a.cached && b.cached; rec.en_s = +a.times.totaal.toFixed(1); rec.nl_s = +b.times.totaal.toFixed(1); rec.let_op = [...a.notes, ...b.notes].join("; "); rec.info = { ...a.info, ...b.info };
     show(3, true, `Gelukt in ${Math.round(a.times.totaal + b.times.totaal)} seconden${rec.cached ? ", stemmen stonden al op de telefoon" : ", inclusief downloaden"}.`); $("listen").hidden = false;
   } catch (e) { rec.ok = false; rec.fout = e.message; show(3, false, "Mislukt. " + e.message); }
@@ -162,5 +162,5 @@ $("save").onclick = async () => {
 addEventListener("pagehide", () => { if (run && run.state === "speelt") { tick(); save(); } });
 { const l = load(LOG), r = l[l.length - 1]; if (r && r.state === "speelt") { r.state = "pagina werd afgesloten"; store(LOG, l); show(r.n, false, `Vorige keer: ${fmt(r.played)} gespeeld en daarna werd de pagina afgesloten.`); } }
 fetch("audio/stilte.mp3").then(r => r.arrayBuffer()).then(b => files.silence = new Uint8Array(b));
-fetch("audio/proef-20min.json").then(r => r.json()).then(async j => { files.static = { ...j, loop: false, url: "audio/proef-20min.mp3", words: (await (await fetch("audio/proef.json")).json()).map(w => ({ en: w.en, nl: w.nl })) }; });
+fetch("audio/proef-20min.json?v=2").then(r => r.json()).then(async j => { files.static = { ...j, loop: false, url: "audio/proef-20min.mp3?v=2", words: (await (await fetch("audio/proef.json?v=2")).json()).map(w => ({ en: w.en, nl: w.nl })) }; });
 build(1, 20, false); build(2, 10, true); report();
