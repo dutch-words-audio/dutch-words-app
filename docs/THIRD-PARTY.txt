@@ -8,3 +8,6 @@ Third-party components used by this app
 - @breezystack/lamejs 1.2.7: LGPL-3.0. https://github.com/breezystack/lamejs
 
 Because espeak-ng is included, the app as a whole is distributed under GPL-3.0-or-later (see LICENSE.txt).
+
+Dutch recordings by people
+Some Dutch words are recordings from Wikimedia Commons under CC BY-SA, CC BY, CC0 or public domain. credits.html lists each word with its maker, source and licence. The recordings were trimmed, set to the same volume and joined with the other clips. The changed recordings keep the licence of the original and are not covered by the GPL.

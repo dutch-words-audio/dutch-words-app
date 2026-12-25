@@ -43,6 +43,11 @@ details{margin-top:16px}summary{min-height:44px;padding:10px 0;color:var(--acc);
 #tabs{display:flex;padding:4px 0}#tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 5px;color:var(--sub);font-size:13px;line-height:1.3;text-decoration:none;-webkit-tap-highlight-color:transparent}#tabs svg{margin:0}
 #tabs [aria-current]{color:var(--acc);font-weight:650}
 
+.foot{margin:28px 0 0;font-size:15px}.foot a{display:inline-flex;align-items:center;min-height:44px;color:var(--sub)}
+
+/* Makers en licenties */
+.credits{line-height:1.5}.credits a{color:var(--acc)}.credits h2{margin:24px 0 8px}.credits ul{margin:0;padding:0;list-style:none}.credits li{padding:8px 0;border-top:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}.credits [lang=nl]{font-weight:600}
+
 /* Player */
 #player{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 #close{align-self:flex-start;color:var(--acc);font-weight:600}
