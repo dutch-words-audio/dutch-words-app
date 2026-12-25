@@ -10,7 +10,7 @@ let silence = null, url = null;
 function show(ok, text) { $("res").textContent = text; $("res").className = "result " + (ok === true ? "ok" : ok === false ? "bad" : ""); }
 function speak(lang, text, base) {
   return new Promise((ok, no) => {
-    const w = new Worker("js/piper-worker.js?v=3"), notes = []; let clip, info, t;
+    const w = new Worker("js/piper-worker.js?v=6"), notes = []; let clip, info, t;
     const end = f => { clearTimeout(t); w.terminate(); f(); }, alive = () => { clearTimeout(t); t = setTimeout(() => end(() => no(new Error("geen antwoord binnen 3 minuten"))), 180000); };
     alive();
     w.onmessage = ({ data }) => {

@@ -1,5 +1,5 @@
 "use strict";
-const V = 5, $ = id => document.getElementById(id), audio = $("audio");
+const V = 6, $ = id => document.getElementById(id), audio = $("audio");
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const fmt = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -100,22 +100,33 @@ function say(m) { $("msg").textContent = m; if (view === "home") $("go").hidden 
 
 /* ---- Geluidsbestand maken ----
    Dit begint al terwijl zij de woorden bekijkt. Daardoor start het geluid meteen na een tik op Play. */
-let prep = null, timer = 0;
+let prep = null, timer = 0, loader = null;
 const keyOf = (items, minutes) => minutes + "|" + items.map(i => i.id).join();
-const clipUrl = (i, l) => new URL(`clips/${i.id}.${l}.mp3?v=${lib.v}`, location.href).href;
+const urlOf = p => new URL(`${p}?v=${lib.v}`, location.href).href;
 function prepare(items, minutes) {
   const key = keyOf(items, minutes);
   if (prep && prep.key === key && !prep.failed) return prep;
-  drop(); const w = new Worker(`js/session-worker.js?v=${V}`), me = prep = { key, items: [...items], minutes, data: null, failed: false, progress: 0, stop: () => w.terminate() };
+  drop();
+  // Zijn dit precies de woorden van één categorie, dan is er één pakket voor.
+  const c = lib.categories.find(c => c.words.length === items.length && c.words.every((w, i) => w === items[i]));
+  const job = { box: "dw-audio-" + lib.v, pack: c ? urlOf(`packs/${c.id}.mp3`) : null, items: items.map(i => ({ en: urlOf(`clips/${i.id}.en.mp3`), nl: urlOf(`clips/${i.id}.nl.mp3`), b: i.b })), minutes: minutes || LOOP_MINUTES, loop: !minutes };
+  let w = null, watch = 0, off = false; const end = () => { clearTimeout(watch); if (w) w.terminate(); w = null; };
+  const me = prep = { key, items: [...items], minutes, data: null, failed: false, progress: 0, stop: () => { off = true; if (!me.data) end(); } }; // is het geluid klaar, dan slaat de lader nog op en stopt hij zelf
   me.promise = new Promise((ok, no) => {
-    const fail = m => { w.terminate(); me.failed = true; no(new Error(m)); };
-    w.onmessage = ({ data }) => {
-      if (data.progress != null) { me.progress = data.progress; if (me.onprogress) me.onprogress(); return; }
-      if (data.error) return fail(data.error);
-      w.terminate(); me.data = { ...data, items: me.items, minutes, loop: !minutes, url: URL.createObjectURL(data.blob) }; ok(me.data);
+    const start = n => {
+      if (off) return;
+      const fail = m => { end(); if (off) return; if (n < 2) return setTimeout(start, 600, n + 1); me.failed = true; no(new Error(m)); };
+      w = new Worker(loader && n < 2 ? loader : `js/session-worker.js?v=${V}`); watch = setTimeout(fail, 12000, "loader did not start");
+      w.onmessage = ({ data }) => {
+        clearTimeout(watch);
+        if (data.progress != null) { me.progress = data.progress; if (me.onprogress) me.onprogress(); return; }
+        if (data.error) { end(); me.failed = true; return no(new Error(data.error)); }
+        me.data = { ...data, items: me.items, minutes, loop: !minutes, url: URL.createObjectURL(data.blob) }; ok(me.data);
+      };
+      w.onerror = e => { e.preventDefault(); fail("loader: " + (e.message || "did not start")); };
+      w.postMessage(job);
     };
-    w.onerror = e => fail(e.message || "worker");
-    w.postMessage({ items: items.map(i => ({ en: clipUrl(i, "en"), nl: clipUrl(i, "nl") })), minutes: minutes || LOOP_MINUTES, loop: !minutes });
+    start(0);
   });
   me.promise.catch(() => {});
   return me;
@@ -132,9 +143,13 @@ async function play(c) {
   waiting = true; busy(true);
   // Nog niet klaar: speel stilte binnen de tik, dan mag het echte bestand straks zonder nieuwe tik starten.
   audio.loop = true; audio.src = `audio/stilte.mp3?v=${V}`; audio.play().catch(() => {});
-  p.onprogress = () => { $("play").textContent = $("lastname").textContent = `Getting ready… ${Math.round(p.progress * 100)}%`; }; p.onprogress();
-  try { const d = await p.promise; waiting = false; busy(false); begin(d, c); }
-  catch (e) { waiting = false; busy(false); audio.pause(); audio.removeAttribute("src"); if (view === "home") showHome(); say("The words didn't load. Check your internet connection and try again."); }
+  p.onprogress = () => { $("play").textContent = $("lastname").textContent = "Getting ready…" + (p.progress ? ` ${Math.round(p.progress * 100)}%` : ""); }; p.onprogress();
+  let d = null, why = "";
+  try { d = await p.promise; } catch (e) { why = e.message; }
+  waiting = false; busy(false);
+  if (d) try { return begin(d, c); } catch (e) { why = "player: " + e.message; if (cur) stop(); }
+  audio.pause(); audio.removeAttribute("src"); if (view === "home") showHome();
+  say(navigator.onLine === false ? "You are offline. Connect to the internet and try again." : `The words didn't load. Please try again. (${why}, version ${V})`);
 }
 function busy(on) { $("play").disabled = $("repeat").disabled = on; if (!on) $("play").textContent = "Play"; }
 
@@ -217,10 +232,13 @@ $("save").onclick = async () => {
 async function boot() {
   $("msg").textContent = "";
   try {
-    const r = await fetch(`words.json?v=${V}`); if (!r.ok) throw new Error(r.status); const d = await r.json();
+    const text = async (u, n = 0) => { try { const r = await fetch(u, { cache: n ? "reload" : "default" }); if (!r.ok) throw new Error("error " + r.status); return await r.text(); } catch (e) { if (n === 3) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** n)); return text(u, n + 1); } };
+    // De lader één keer ophalen en in het geheugen houden; lukt dat niet, dan pakt prepare() het losse bestand.
+    const code = loader ? null : Promise.all([text(`js/audio-core.js?v=${V}`), text(`js/session-worker.js?v=${V}`)]).then(t => { loader = URL.createObjectURL(new Blob([t.join("\n")], { type: "text/javascript" })); }).catch(() => {});
+    const d = JSON.parse(await text(`words.json?v=${V}`)); await code;
     d.byId = Object.fromEntries(d.words.map(w => [w.id, w])); for (const c of d.categories) c.words = c.words.map(i => d.byId[i]);
     lib = d; set.from = set.from.filter(t => lib.categories.some(c => c.id === t)); picked = draw(set.count, []);
     showTimes(); showMix(); showList(); busy(false); $("play").onclick = () => play(choice()); route();
-  } catch (e) { $("msg").textContent = "The app didn't load. Check your internet connection."; $("play").disabled = false; $("play").textContent = "Try again"; $("play").onclick = boot; }
+  } catch (e) { $("msg").textContent = `The app didn't load. Check your internet connection. (${e.message}, version ${V})`; $("play").disabled = false; $("play").textContent = "Try again"; $("play").onclick = boot; }
 }
 boot();

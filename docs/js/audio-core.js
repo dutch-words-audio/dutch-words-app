@@ -24,9 +24,10 @@ const AudioCore = (() => {
     return out;
   }
 
-  let silent = null;
+  // Eén stil frame, vooraf gemaakt met encode(). Voor het samenvoegen is lamejs dus niet nodig.
+  const silent = new Uint8Array(FRAME_BYTES);
+  [0xff, 0xf3, 0x64, 0xc4, 0, 0, 0, 3, 0x48, 0, 0, 0, 0, 0x4c, 0x41, 0x4d, 0x45, 3, 0, 9, 8, 0, 4].forEach((b, i) => { silent[i] = b; });
   function silence(seconds) {
-    if (!silent) silent = encode(new Float32Array(2400)).slice(0, FRAME_BYTES);
     const k = Math.max(0, Math.round(seconds / FRAME_SEC)), out = new Uint8Array(k * FRAME_BYTES);
     for (let i = 0; i < k; i++) out.set(silent, i * FRAME_BYTES);
     return out;
