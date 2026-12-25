@@ -9,44 +9,53 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dutch words">
 <title>Dutch words</title>
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
-<main id="listen">
+<main id="home" hidden>
   <h1>Dutch words</h1>
-  <p class="sub">Choose your words, press Play and lock your phone.</p>
+  <p class="sub">Pick a category, press Play and lock your phone.</p>
+  <button id="repeat" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span><span class="w">Repeat last session</span><span id="lastname" class="sub"></span></span></button>
+  <div id="cats"></div>
+</main>
 
-  <fieldset>
-    <legend>Themes</legend>
-    <div id="themes" class="chips"></div>
-  </fieldset>
-  <fieldset>
-    <legend>How many words</legend>
-    <div id="counts" class="seg"></div>
-  </fieldset>
-  <fieldset>
-    <legend>How long</legend>
-    <div id="times" class="seg"></div>
-  </fieldset>
+<main id="cat" hidden>
+  <a class="back" href="#">All categories</a>
+  <h1 id="cname"></h1>
+  <p id="cinfo" class="sub"></p>
+  <fieldset><legend>How long</legend><div class="seg times"></div></fieldset>
+  <h2 class="top">Words in this category</h2>
+  <ul id="cwords" class="list"></ul>
+</main>
 
-  <section aria-labelledby="picked">
-    <div class="head"><h2 id="picked">Your words</h2><button id="again" type="button">Surprise me</button></div>
-    <ul id="list"></ul>
-  </section>
+<main id="mix" hidden>
+  <h1>Surprise me</h1>
+  <p class="sub">A mix of random words from all categories.</p>
+  <fieldset><legend>How many words</legend><div id="counts" class="seg"></div></fieldset>
+  <fieldset><legend>How long</legend><div class="seg times"></div></fieldset>
+  <details id="from"><summary><span id="fromtext"></span></summary><div id="themes" class="chips"></div></details>
+  <div class="head"><h2 id="picked"></h2><button id="again" type="button">New words</button></div>
+  <ul id="list" class="list"></ul>
 </main>
 
 <div id="bar">
-  <p id="msg" role="alert"></p>
-  <button id="play" class="big" type="button" disabled>Play</button>
-  <button id="repeat" type="button" hidden></button>
+  <div id="go">
+    <p id="msg" role="alert"></p>
+    <button id="play" class="big" type="button" disabled>Play</button>
+  </div>
+  <nav id="tabs" aria-label="Main">
+    <a href="#" id="tab-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Categories</a>
+    <a href="#mix" id="tab-mix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Surprise me</a>
+  </nav>
 </div>
 
 <main id="player" hidden>
   <button id="close" type="button">Stop and go back</button>
   <div id="pair">
+    <p id="what" class="sub"></p>
     <p id="en"></p>
     <p id="nl" lang="nl"></p>
   </div>
@@ -63,6 +72,6 @@
   </div>
 </main>
 <audio id="audio" preload="auto"></audio>
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
