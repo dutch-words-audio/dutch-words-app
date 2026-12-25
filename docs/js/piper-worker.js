@@ -2,7 +2,7 @@
    zodat het geheugen vrijkomt voordat de volgende stem wordt geladen.
    onnxruntime-web 1.18.0 heeft nog een versie zonder gedeeld geheugen; nieuwere versies reserveren
    4 GB gedeeld geheugen en dat weigert Safari op de iPhone vaak. */
-importScripts("../vendor/ort/ort.wasm.min.js", "../vendor/lamejs/lamejs.js", "audio-core.js?v=2", "../vendor/piper/piper_phonemize.js");
+importScripts("../vendor/ort/ort.wasm.min.js", "../vendor/lamejs/lamejs.js", "audio-core.js?v=3", "../vendor/piper/piper_phonemize.js");
 const base = new URL("../", self.location.href).href;
 ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true; ort.env.wasm.proxy = false;
 ort.env.wasm.wasmPaths = base + "vendor/ort/";
@@ -48,14 +48,15 @@ function toIds(ph, cfg) {
 
 onmessage = async ({ data }) => {
   const t0 = performance.now(), sec = () => (performance.now() - t0) / 1000;
+  const { name, tempo } = AudioCore.VOICES[data.lang];
   try {
     say("Instellingen van de stem laden");
-    const cfg = JSON.parse(new TextDecoder().decode((await stored(`voices/${data.voice}.onnx.json`, "Instellingen")).buf));
+    const cfg = JSON.parse(new TextDecoder().decode((await stored(`voices/${name}.onnx.json`, "Instellingen")).buf));
     say("Uitspraak bepalen");
     const ph = await phonemize(data.items.map(i => i.text.replace(/[.\s]+$/, "") + "."), cfg.espeak.voice);
     if (data.onlyPhonemes) { postMessage({ done: true, phonemes: ph.map(p => ({ p, ...toIds(p, cfg) })) }); return; }
     say("Stem laden", 0);
-    let model = await stored(`voices/${data.voice}.onnx`, "Stem downloaden (eenmalig, 63 MB)");
+    let model = await stored(`voices/${name}.onnx`, "Stem downloaden (eenmalig, 63 MB)");
     const cached = model.cached, tLoad = sec();
     say("Stem starten");
     const session = await ort.InferenceSession.create(model.buf, { executionProviders: ["wasm"], enableCpuMemArena: false, enableMemPattern: false });
@@ -64,11 +65,11 @@ onmessage = async ({ data }) => {
       const it = data.items[n], { ids, missing } = toIds(ph[n], cfg), takes = [];
       for (let k = 0; k < (data.takes || 3); k++) {
         say(`Uitspreken: ${it.text}`, (n + k / (data.takes || 3)) / data.items.length);
-        const feeds = { input: new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1, ids.length]), input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]), scales: new ort.Tensor("float32", Float32Array.from([0.333, it.slow || 1, 0.1]), [3]) };
+        const feeds = { input: new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1, ids.length]), input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]), scales: new ort.Tensor("float32", Float32Array.from([0.333, tempo, 0.1]), [3]) };
         const r = await session.run(feeds); takes.push(new Float32Array(r[session.outputNames[0]].data));
       }
       const b = AudioCore.bestTake(takes, sr);
-      postMessage({ clip: AudioCore.encode(AudioCore.resample(b.audio, sr)), key: it.key, info: { duur: +b.info.dur.toFixed(2), goed: `${b.good}/${b.total}`, onbekend: missing } });
+      postMessage({ clip: AudioCore.finish(b.audio, sr, data.lang), key: it.key, info: { duur: +b.info.dur.toFixed(2), goed: `${b.good}/${b.total}`, onbekend: missing } });
     }
     await session.release();
     postMessage({ done: true, cached, times: { laden: tLoad, starten: tStart - tLoad, spreken: sec() - tStart, totaal: sec() } });

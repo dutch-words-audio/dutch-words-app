@@ -1,67 +1,68 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f5f73">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14181a" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Words test">
-<title>Proef: woorden luisteren</title>
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Dutch words">
+<title>Dutch words</title>
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<link rel="stylesheet" href="proef.css">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
-<main>
-  <h1>Proef op de iPhone</h1>
-  <p id="env" class="sub"></p>
+<main id="listen">
+  <h1>Dutch words</h1>
+  <p class="sub">Choose your words, press Play and lock your phone.</p>
 
-  <section>
-    <h2>1. Twintig minuten, scherm op slot</h2>
-    <ol><li>Tik op Start en vergrendel de iPhone.</li><li>Laat hem 20 minuten liggen. Probeer onderweg vorige, volgende en pauze op het vergrendelscherm.</li><li>Kom terug en bekijk de uitslag.</li></ol>
-    <button class="big" id="start1" disabled>Bestand maken…</button>
-    <p class="result" id="res1" role="status"></p>
-  </section>
+  <fieldset>
+    <legend>Themes</legend>
+    <div id="themes" class="chips"></div>
+  </fieldset>
+  <fieldset>
+    <legend>How many words</legend>
+    <div id="counts" class="seg"></div>
+  </fieldset>
+  <fieldset>
+    <legend>How long</legend>
+    <div id="times" class="seg"></div>
+  </fieldset>
 
-  <section>
-    <h2>2. Eindeloos herhalen, scherm op slot</h2>
-    <ol><li>Tik op Start en vergrendel de iPhone.</li><li>Laat hem minstens 45 minuten spelen. Het bestand van 10 minuten begint steeds opnieuw.</li></ol>
-    <button class="big" id="start2" disabled>Bestand maken…</button>
-    <p class="result" id="res2" role="status"></p>
-  </section>
-
-  <section>
-    <h2>3. Zelf woorden laten uitspreken</h2>
-    <p>De eerste keer downloadt de iPhone twee stemmen, samen 126 MB. Gebruik wifi.</p>
-    <label>Engels<input id="en" value="butterfly" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"></label>
-    <label>Nederlands<input id="nl" value="de vlinder" lang="nl" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"></label>
-    <button class="big" id="make">Maak geluid</button>
-    <div id="prog" hidden><progress id="bar" max="1"></progress><p id="stage" class="sub"></p></div>
-    <button class="big" id="listen" hidden>Luister</button>
-    <p class="result" id="res3" role="status"></p>
-    <button id="reload">Herlaad de pagina</button>
-    <p class="sub">Herlaad drie keer en maak elke keer opnieuw geluid. <span id="count"></span></p>
-  </section>
-
-  <section>
-    <h2>Uitslag doorgeven</h2>
-    <button class="big" id="copy">Kopieer de uitslag</button>
-    <p class="sub" id="copied" role="status"></p>
-    <details><summary>Lukt test 1 of 2 niet?</summary>
-      <label class="check"><input type="checkbox" id="static"> Gebruik bij test 1 een kant-en-klaar bestand</label>
-      <button id="save">Bewaar test 1 in Bestanden</button>
-    </details>
-    <pre id="log"></pre>
+  <section aria-labelledby="picked">
+    <div class="head"><h2 id="picked">Your words</h2><button id="again" type="button">Surprise me</button></div>
+    <ul id="list"></ul>
   </section>
 </main>
 
-<div id="player" hidden>
-  <p id="word"></p><p id="time"></p>
-  <div class="row"><button id="prev" aria-label="Vorig woord">Vorige</button><button id="toggle">Pauze</button><button id="next" aria-label="Volgend woord">Volgende</button></div>
+<div id="bar">
+  <p id="msg" role="alert"></p>
+  <button id="play" class="big" type="button" disabled>Play</button>
+  <button id="repeat" type="button" hidden></button>
 </div>
+
+<main id="player" hidden>
+  <button id="close" type="button">Stop and go back</button>
+  <div id="pair">
+    <p id="en"></p>
+    <p id="nl" lang="nl"></p>
+  </div>
+  <div id="foot">
+    <div id="track" aria-hidden="true"><div id="fill"></div></div>
+    <p id="left" role="timer"></p>
+    <div class="ctl">
+      <button id="prev" type="button" aria-label="Previous word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M19 5.5v13L9 12z"/></svg></button>
+      <button id="toggle" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" d=""/></svg></button>
+      <button id="next" type="button" aria-label="Next word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M5 5.5v13L15 12z"/></svg></button>
+    </div>
+    <button id="save" type="button">Save audio</button>
+    <p id="note" class="sub" role="status"></p>
+  </div>
+</main>
 <audio id="audio" preload="auto"></audio>
-<script src="js/proef.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

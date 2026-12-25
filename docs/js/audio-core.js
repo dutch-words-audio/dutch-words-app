@@ -57,27 +57,55 @@ const AudioCore = (() => {
     return { start: first * 0.01, end: (last + 1) * 0.01, dur: (last + 1 - first) * 0.01, tail: a.length / sr - (last + 1) * 0.01, gap: gap * 0.01 };
   }
 
-  // Kies uit meerdere opnamen de meest gemiddelde goede, knip stilte weg en maak het volume gelijk.
+  // Kies uit meerdere opnamen de meest gemiddelde goede en knip stilte weg.
   function bestTake(takes, sr) {
     const all = takes.map(a => ({ a, i: inspect(a, sr) }));
     const good = all.filter(t => t.i.tail >= 0.03 && t.i.gap <= 0.2), pool = good.length ? good : all;
     const d = pool.map(t => t.i.dur).sort((x, y) => x - y), med = d[d.length >> 1];
     const t = pool.reduce((p, q) => Math.abs(q.i.dur - med) < Math.abs(p.i.dur - med) ? q : p);
-    const a = t.a.slice(Math.max(0, Math.floor((t.i.start - 0.06) * sr)), Math.min(t.a.length, Math.floor((t.i.end + 0.12) * sr)));
+    const a = t.a.slice(Math.max(0, Math.floor((t.i.start - 0.06) * sr)), Math.min(t.a.length, Math.floor((t.i.end + 0.16) * sr)));
     const f = Math.floor(0.01 * sr), g = Math.floor(0.04 * sr);
     for (let i = 0; i < f; i++) a[i] *= i / f;
     for (let i = 0; i < g; i++) a[a.length - 1 - i] *= i / g;
-    let s = 0, c = 0, pk = 1e-6;
-    for (const v of a) { const m = Math.abs(v); if (m > pk) pk = m; if (m > 0.02) { s += v * v; c++; } }
-    const k = Math.min(0.1 / Math.sqrt(s / Math.max(1, c) || 1), 0.89 / pk);
-    for (let i = 0; i < a.length; i++) a[i] *= k;
     return { audio: a, info: t.i, good: good.length, total: takes.length };
   }
+
+  // Alle woorden even hard. Een paar rondes, omdat zachte stukjes niet meetellen in de meting.
+  function level(x) {
+    let y = x;
+    for (let r = 0; r < 4; r++) {
+      let s = 0, c = 0, pk = 1e-6;
+      for (const v of y) { const m = Math.abs(v); if (m > pk) pk = m; if (m > 0.02) { s += v * v; c++; } }
+      const k = Math.min(0.1 / Math.sqrt(s / Math.max(1, c) || 1), 0.89 / pk); y = y.map(v => v * k);
+    }
+    return y;
+  }
+
+  function biquad(x, b0, b1, b2, a0, a1, a2) {
+    const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+    return y;
+  }
+  /* De Nederlandse stem is van zichzelf dof. Dit geeft de medeklinkers meer ruimte:
+     hoge klanken +10 dB, midden +3 dB, gebrom onder 110 Hz weg. */
+  function brighten(x, sr) {
+    let w = 2 * Math.PI * 4200 / sr, c = Math.cos(w), A = Math.pow(10, 10 / 40); const q = 2 * Math.sqrt(A) * Math.sin(w) / 2 * Math.SQRT2;
+    let y = biquad(x, A * ((A + 1) + (A - 1) * c + q), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - q), (A + 1) - (A - 1) * c + q, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - q);
+    w = 2 * Math.PI * 2600 / sr; c = Math.cos(w); A = Math.pow(10, 3 / 40); let al = Math.sin(w) / 2;
+    y = biquad(y, 1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
+    w = 2 * Math.PI * 110 / sr; c = Math.cos(w); al = Math.sin(w) / Math.SQRT2;
+    return biquad(y, (1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al);
+  }
+
+  // Hoe elke taal klinkt. tempo 1.2 = iets rustiger dan de stem van zichzelf spreekt.
+  const VOICES = { en: { name: "en_US-bryce-medium", tempo: 1, bright: false }, nl: { name: "nl_NL-alex-medium", tempo: 1.2, bright: true } };
+  // Van ruwe opname naar MP3-clip. Dezelfde stappen op de computer en op de telefoon.
+  const finish = (audio, sr, lang) => encode(level(resample(VOICES[lang].bright ? brighten(audio, sr) : audio, sr)));
 
   function shuffle(n) { const r = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 
   // Per woord: één keer Engels, daarna een aantal keer Nederlands. Pauzes in seconden.
-  const PATTERN = { repeat: 3, afterEn: 2, between: 1.5, afterWord: 2 };
+  const PATTERN = { repeat: 3, afterEn: 2, between: 0.8, afterWord: 2 };
   function pair(en, nl, pattern = PATTERN) {
     const p = { ...PATTERN, ...pattern }, out = [en, silence(p.afterEn)];
     for (let i = 1; i <= p.repeat; i++) out.push(nl, silence(i < p.repeat ? p.between : p.afterWord));
@@ -107,5 +135,5 @@ const AudioCore = (() => {
     }
     return { parts, cues, bytes, duration: bytes / FRAME_BYTES * FRAME_SEC };
   }
-  return { SR, FRAME_BYTES, FRAME_SEC, encode, silence, resample, inspect, bestTake, pair, buildSession };
+  return { SR, FRAME_BYTES, FRAME_SEC, encode, silence, resample, inspect, bestTake, finish, VOICES, PATTERN, pair, buildSession };
 })();
